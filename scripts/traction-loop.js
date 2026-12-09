@@ -84,7 +84,7 @@ async function main() {
   let reason = REASONS[Number(it.reason)];
   let approveTx = "-";
   if (decision === "REVIEW") {
-    const atx = await gate.connect(owner).approveIntent(id);
+    const atx = await gate.connect(owner).approveIntent(id, { gasLimit: 300000 });
     const arc = await atx.wait();
     approveTx = arc.hash;
     it = await gate.getIntent(id);
