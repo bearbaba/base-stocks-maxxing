@@ -1,0 +1,11 @@
+# StockGate traction log (Base Sepolia)
+
+Each row is one scheduled agent intent with a fresh live-NAV evidence
+bundle (Coinbase Tokenized Stocks API + Chainlink feed read). REVIEW
+intents from the rolling daily cap are owner-approved onchain.
+
+| Time (UTC) | Intent | Symbol | NAV ($) | Notional (USDC) | Decision | Reason | Filled (shares) | Tx | Owner-approve tx |
+|---|---:|---|---:|---:|---|---|---:|---|---|
+| 2026-12-09T02:19:10.352Z | 10 | GOOGLc | 283.82699611 | 20 | ALLOW | OK | 0.07046546058642005 | 0xf4a3c4e3012bddd00616bae9c9096736a3b5d8bf1bd3ba7e2c5b25a08390f5ea | - |
+| 2026-12-09T02:19:18.247Z | 11 | SNDKc | 704.39063936 | 20 | ALLOW | OK | 0.02839333587452743 | 0xe58e9eadb67b1acd800766ff2e753369d4317f6721c3264991d117934f9caa4c | - |
+| 2026-12-09T02:19:26.934Z | 12 | GOOGLc | 283.82699611 | 20 | ALLOW | OK | 0.07046546058642005 | 0x889df3ad1f8235bee32cc663841f30c8a773f23ac0e88ca997a6682398c5d6de | - |

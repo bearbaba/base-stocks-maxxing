@@ -1,6 +1,6 @@
 # Base Stocks Maxxing — Sprint Plan (Agentic Stock Finance)
 
-Cập nhật: tối 08/12/2026. Hạn nộp: **23:59 UTC 12/12/2026 = 06:59 VN 13/12/2026**.
+Cập nhật: 09/12/2026 (Ngày 1 hoàn thành phần Muse — xem mục 6). Hạn nộp: **23:59 UTC 12/12/2026 = 06:59 VN 13/12/2026**.
 Sản phẩm: **StockGate** — cổng kiểm chứng trước lệnh cho AI agent giao dịch cổ phiếu token hóa trên Base.
 
 ## 1. Thể lệ bắt buộc (kiểm chứng 08/12/2026 từ base.org/stocksmaxxing + /rules)
@@ -93,3 +93,13 @@ Nguồn: https://www.base.org/stocksmaxxing và https://www.base.org/stocksmaxxi
 | Chuẩn bị W-8 + giấy tờ danh tính | Khi có thông báo thắng | Phản hồi trong 7 ngày (Rules §9) |
 
 Không việc nào cần Pham ký giao dịch hay chi tiền: deploy/demo dùng ví testnet của Muse + faucet; giải (nếu thắng) trả USDC về ví Pham cung cấp ở bước xác minh.
+
+## 6. Trạng thái Ngày 1 — 09/12/2026 (đã xác minh onchain)
+
+- Faucet: OpenFaucet Base Sepolia 0,01 ETH/ví (owner tx 0x6deedab7…, agent tx 0x6d16ce81…); QuickNode kẹt Cloudflare, Alchemy đòi số dư mainnet.
+- Deploy Base Sepolia xong: StockGate 0xD982083ea3ae470DEF884f74DcccAFd48Be39497, MockUSD 0x0C2ce5EC0908090289F9a8c24e25c4785C9D6d3c, AMM 0x66B5c2682cfFDfCbA82988111b8c2C964891d018, 5 mock stock seed NAV thật (deployments/84532.json; tx deploy trong docs/DEMO_EVIDENCE.md).
+- Demo loop Sepolia: 9 kịch bản/11 dòng quyết định đúng kỳ vọng (ALLOW, BLOCK OVER_SYMBOL_CAP chống chia lệnh, BLOCK PRICE_DEVIATION, REVIEW→duyệt, REVIEW→từ chối, BLOCK DUPLICATE_EVIDENCE). Receipt chain đã kiểm chứng độc lập: 12/12 receipt hash tính lại khớp, head 0x0c8765dd…e165f5b sau khi sửa tx từ chối hết gas (ghi minh bạch trong DEMO_EVIDENCE).
+- Traction: 3 intent đầu (GOOGLc/SNDKc $20, ALLOW) + lịch chạy định kỳ hằng giờ tới hạn nộp (docs/TRACTION.md). Policy: trần mỗi lệnh $500, trần mã tích lũy $800, trần ngày $1.000, duyệt chủ ≥$300 — traction dùng notional nhỏ xoay mã còn hạn mức, venue định giá lại theo NAV tươi mỗi vòng.
+- Repo public: https://github.com/bearbaba/base-stocks-maxxing (README ghi rõ phần xây trong kỳ thi vs tái sử dụng SpendGate). Dashboard: https://bearbaba.github.io/base-stocks-maxxing/dashboard/ (đọc contract Sepolia trực tiếp).
+- Chờ Pham: đăng build-in-public #1 (bản live trong docs/BUILD-IN-PUBLIC.md) trên @bearbaba168, tag @buildonbase.
+- Ngày 2 (10/12): hoàn thiện dashboard (trang verify decision), test bổ sung, ảnh chụp dashboard; x402 stretch chỉ khi còn thời gian.

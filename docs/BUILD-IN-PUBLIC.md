@@ -1,6 +1,6 @@
 # Build-in-public drafts (X, @bearbaba168, tag @buildonbase)
 
-## Post 1 — 09/12 (kickoff)
+## Post 1 — 09/12 (kickoff, Sepolia live) — Pham đăng trên @bearbaba168
 
 Building StockGate for @buildonbase Stocks Maxxing 🧵
 
@@ -8,7 +8,13 @@ AI agents can already buy tokenized stocks on Base. What they can't do is prove 
 
 StockGate is a pre-trade verification gate: live price evidence (Coinbase Tokenized Stocks API + Chainlink NAV) → budget & position limits → owner approval for large orders → ALLOW / REVIEW / BLOCK, every decision receipt-chained onchain.
 
-17/17 tests green tonight. Deploying to Base Sepolia tomorrow.
+Day 1 done: live on Base Sepolia. 12 agent intents decided onchain today — clean buys filled, split orders BLOCKed at the per-symbol cap, stale-price evidence BLOCKed on deviation, thin evidence held for owner approval.
+
+Gate: 0xD982083ea3ae470DEF884f74DcccAFd48Be39497
+Dashboard: bearbaba.github.io/base-stocks-maxxing/dashboard/
+Code: github.com/bearbaba/base-stocks-maxxing
+
+Demo video next.
 
 ## Post 2 — 10/12 (testnet live)
 

@@ -58,6 +58,18 @@ audit trail cannot be quietly rewritten.
   payee allowlist → token allowlist, purchase cap → per-symbol cap, plus a
   new price-deviation rule that payments never needed.
 
+## Live on Base Sepolia (2026-12-09)
+
+- **StockGate:** [`0xD982083ea3ae470DEF884f74DcccAFd48Be39497`](https://sepolia.basescan.org/address/0xD982083ea3ae470DEF884f74DcccAFd48Be39497)
+- **Dashboard:** https://bearbaba.github.io/base-stocks-maxxing/dashboard/ (reads the contract directly)
+- **Evidence:** `docs/DEMO_EVIDENCE.md` — 9-scenario demo loop on Sepolia (11 decision rows) with tx hashes; `docs/TRACTION.md` — scheduled agent intents with fresh live-NAV evidence.
+- Mock venue + stock tokens are seeded at live NAV (ANTc $115.345, CRCLc $46.30, TSLAc $361.815, GOOGLc $283.83, SNDKc $707.99 at deploy). Full addresses in `deployments/84532.json`.
+
+## Built during Stocks Maxxing vs reused
+
+- **New in this contest (05/11–12/12/2026 window):** `StockGate.sol` (stock-trade policy engine with the price-deviation rule, per-symbol cumulative cap and receipt chain), `MockStockToken`/`MockStockAMM`, the Coinbase Tokenized Stocks + Chainlink NAV evidence agent (`agent/evidence.js`), deploy/demo/traction scripts, the Sepolia deployment and the dashboard.
+- **Reused from the author's prior work:** the evidence-gating pattern (distinct evidence IDs, digest integrity, ALLOW/REVIEW/BLOCK with owner approval and escrow) from SpendGate/SpendProof, adapted from stablecoin payments to stock trades. No third-party code is copied; OpenZeppelin-style interfaces are minimal local definitions.
+
 ## Run it
 
 ```bash

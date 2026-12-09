@@ -110,21 +110,21 @@ async function main() {
   await submit(s1, 120, {}, "Clean buy, second symbol");
   // Split-order attack on s0: 100 already spent; two 300s (approve each), then one more 300 must BLOCK.
   const a = await submit(s0, 300, {}, "Split order 1/3 (REVIEW: approval)");
-  await gate.approveIntent(a);
+  await (await gate.approveIntent(a, { gasLimit: 300000 })).wait();
   const bId = await submit(s0, 300, {}, "Split order 2/3 (REVIEW: approval)");
-  await gate.approveIntent(bId);
+  await (await gate.approveIntent(bId, { gasLimit: 300000 })).wait();
   await submit(s0, 300, {}, "Split order 3/3 (expect BLOCK symbol cap)");
   // Stale price evidence: agent claims a reference 10% below venue.
   const venue0 = Number(await amm.price(dep.stocks[s0].mock)) / 1e6;
   await submit(s0, 50, { refPriceUsd: venue0 * 0.9 }, "Stale price evidence (expect BLOCK deviation)");
   // Thin evidence -> REVIEW -> approve.
   const thin = await submit(s2, 80, { dropItems: 2 }, "Thin evidence (expect REVIEW)");
-  await gate.approveIntent(thin);
+  await (await gate.approveIntent(thin, { gasLimit: 300000 })).wait();
   rows.push({ label: "Owner approved thin-evidence intent", symbol: s2, notionalUsd: 80, decision: "ALLOW", reason: "OWNER_APPROVED", filled: Number((await gate.getIntent(thin)).filledOut) / 1e18, tx: "-", receipt: (await gate.getIntent(thin)).receiptHash, evidence: "-", contradictory: false });
   // Large intent -> REVIEW -> reject.
   const big = await submit(s1, 400, {}, "Large intent (expect REVIEW approval)");
-  await gate.rejectIntent(big);
-  rows.push({ label: "Owner rejected large intent", symbol: s1, notionalUsd: 400, decision: "BLOCK", reason: "OWNER_REJECTED", filled: 0, tx: "-", receipt: (await gate.getIntent(big)).receiptHash, evidence: "-", contradictory: false });
+  const rejectRc = await (await gate.rejectIntent(big, { gasLimit: 300000 })).wait();
+  rows.push({ label: "Owner rejected large intent", symbol: s1, notionalUsd: 400, decision: "BLOCK", reason: "OWNER_REJECTED", filled: 0, tx: rejectRc.hash, receipt: (await gate.getIntent(big)).receiptHash, evidence: "-", contradictory: false });
   // Duplicate evidence -> BLOCK.
   await submit(s2, 60, { duplicate: true }, "Duplicate evidence (expect BLOCK)");
 
