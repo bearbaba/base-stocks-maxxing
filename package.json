@@ -1,0 +1,10 @@
+{
+  "name": "stockgate-base-stocks-maxxing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StockGate — evidence-gated tokenized-stock trading for AI agents on Base",
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile"
+  }
+}

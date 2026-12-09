@@ -1,0 +1,36 @@
+{
+  "chainId": 31337,
+  "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "agent": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "usdc": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "amm": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+  "gate": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+  "stocks": {
+    "ANTc": {
+      "mock": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+      "nav": 115.735,
+      "realToken": "0xb20000000000000000000016e38FD364d271Ba28"
+    },
+    "CRCLc": {
+      "mock": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+      "nav": 45.855,
+      "realToken": "0xB20000000000000000000019f6E7C675b73C2e4D"
+    },
+    "TSLAc": {
+      "mock": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
+      "nav": 362.763,
+      "realToken": "0xb2000000000000000000001e800a7f5189430cD0"
+    },
+    "GOOGLc": {
+      "mock": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
+      "nav": 290.67457748,
+      "realToken": "0xb2000000000000000000002D0BA3164cc74f58B7"
+    },
+    "SNDKc": {
+      "mock": "0x3Aa5ebB10DC797CAC828524e59A333d0A371443c",
+      "nav": 729.52,
+      "realToken": "0xb200000000000000000000397293Cb8cda9a10c5"
+    }
+  },
+  "deployedAt": "2026-12-08T14:04:05.881Z"
+}
