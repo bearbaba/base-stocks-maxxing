@@ -3,3 +3,4 @@ artifacts/
 cache/
 .env
 *.key
+node_modules
