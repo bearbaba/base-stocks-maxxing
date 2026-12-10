@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-12-10T00:50:45.624Z",
+  "note": "Sample evidence bundle produced by agent/evidence.js from live Coinbase Tokenized Stocks API + Chainlink NAV feed data (Base mainnet, read-only). Testnet demo only.",
+  "chainlinkFeed": {
+    "feed": "0xeEDc7412E991a3F2BD693eb2aC7fB0F27d4660dA",
+    "price": 119.405,
+    "updatedAt": 1796862858,
+    "roundId": "18446744073709553587"
+  },
+  "bundle": {
+    "symbol": "ANTc",
+    "token": "0xb20000000000000000000016e38FD364d271Ba28",
+    "refPriceUsd": 119.405,
+    "refPrice": 119405000,
+    "notional": 20000000,
+    "items": [
+      {
+        "kind": "api-nav",
+        "detail": {
+          "symbol": "ANTc",
+          "contract": "0xb20000000000000000000016e38FD364d271Ba28",
+          "navPrice": 119.405,
+          "multiplier": 1,
+          "totalSupply": 13269.90071561,
+          "paused": [],
+          "fetchedAt": "2026-12-10T00:50:45.620Z"
+        }
+      },
+      {
+        "kind": "chainlink-feed",
+        "detail": {
+          "feedPrice": 119.405,
+          "apiNav": 119.405,
+          "deviationBps": 0,
+          "contradictory": false
+        }
+      },
+      {
+        "kind": "quote-check",
+        "detail": {
+          "notionalUsd": 20,
+          "quoteOutShares": 0.16749717348519744,
+          "impliedPrice": 119.405,
+          "refPrice": 119.405,
+          "deviationBps": 0
+        }
+      },
+      {
+        "kind": "risk-check",
+        "detail": {
+          "notionalUsd": 20,
+          "perTradeCap": 500,
+          "symbolCap": 800,
+          "dailyCap": 1000,
+          "approvalThreshold": 300
+        }
+      }
+    ],
+    "evidenceIds": [
+      "0x4117a9e488d327ffae0e6b79c4984e7cec367c62acb4b5fe965b17ffc7e99d99",
+      "0x76d63a7c96771071b0b37a203a8c7a902cbd7fd98a0f1d1d79694d3d9323e33c",
+      "0x7cd093b5aaa2833d6a966212f79481647c54c81c44f7d562339ca09ab021099a",
+      "0x8a3c7118c56a101717d428b36ce73a3a4ffeeeffac707b1ac426e29ad88ff14f"
+    ],
+    "digest": "0x5c0e148e29ecf9042fccbf1eb546a99fe5b371a928c66bad854b33f132580f75",
+    "contradictory": false
+  }
+}

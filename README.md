@@ -61,7 +61,7 @@ audit trail cannot be quietly rewritten.
 ## Live on Base Sepolia (2026-12-09)
 
 - **StockGate:** [`0xD982083ea3ae470DEF884f74DcccAFd48Be39497`](https://sepolia.basescan.org/address/0xD982083ea3ae470DEF884f74DcccAFd48Be39497)
-- **Dashboard:** https://bearbaba.github.io/base-stocks-maxxing/dashboard/ (reads the contract directly)
+- **Dashboard:** https://bearbaba.github.io/base-stocks-maxxing/dashboard/ (reads the contract directly; "Verify a decision" recomputes any intent's receipt hash in the browser and checks the chain — try `?intent=5`, the split order the gate BLOCKed). Paid-evidence design sketch: `dashboard/x402.html` with a live sample bundle in `dashboard/evidence-sample.json`.
 - **Evidence:** `docs/DEMO_EVIDENCE.md` — 9-scenario demo loop on Sepolia (11 decision rows) with tx hashes; `docs/TRACTION.md` — scheduled agent intents with fresh live-NAV evidence.
 - Mock venue + stock tokens are seeded at live NAV (ANTc $115.345, CRCLc $46.30, TSLAc $361.815, GOOGLc $283.83, SNDKc $707.99 at deploy). Full addresses in `deployments/84532.json`.
 
@@ -73,7 +73,7 @@ audit trail cannot be quietly rewritten.
 ## Run it
 
 ```bash
-npm test                                   # 17 contract tests
+npm test                                   # 27 contract tests
 node agent/evidence.js                     # live evidence demo vs Coinbase API + Chainlink
 npx hardhat node                           # local chain (separate terminal)
 npx hardhat run scripts/deploy.js --network localhost
@@ -89,7 +89,7 @@ npx hardhat run scripts/deploy.js --network baseSepolia    # needs faucet ETH on
 - `contracts/MockUSD.sol` — 6-decimal test USDC
 - `agent/evidence.js` — evidence bundle builder (Coinbase API + Chainlink)
 - `scripts/deploy.js`, `scripts/demo-loop.js` — deploy + 9-scenario demo
-- `test/stockgate.test.js` — 17 tests covering every decision path
+- `test/stockgate.test.js` — 27 tests covering every decision path plus edge cases (deviation boundary, split-order accumulation to the exact symbol cap, reject/expiry refunds with evidence reuse, 24h window roll, receipt-hash recompute)
 - `docs/DEMO_EVIDENCE.md` — latest demo run with tx hashes
 
 ## Safety notes

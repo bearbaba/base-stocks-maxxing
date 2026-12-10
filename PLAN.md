@@ -103,3 +103,13 @@ Không việc nào cần Pham ký giao dịch hay chi tiền: deploy/demo dùng 
 - Repo public: https://github.com/bearbaba/base-stocks-maxxing (README ghi rõ phần xây trong kỳ thi vs tái sử dụng SpendGate). Dashboard: https://bearbaba.github.io/base-stocks-maxxing/dashboard/ (đọc contract Sepolia trực tiếp).
 - Chờ Pham: đăng build-in-public #1 (bản live trong docs/BUILD-IN-PUBLIC.md) trên @bearbaba168, tag @buildonbase.
 - Ngày 2 (10/12): hoàn thiện dashboard (trang verify decision), test bổ sung, ảnh chụp dashboard; x402 stretch chỉ khi còn thời gian.
+
+## 7. Trạng thái Ngày 2 — 10/12/2026 (đã xác minh)
+
+- Dashboard: thêm khung "Verify a decision" — nhập intent ID (hoặc bấm Verify trên từng dòng, hoặc link `?intent=N`), trang tính lại receipt hash từ trường lưu onchain ngay trên trình duyệt, đối chiếu prevReceiptHash với các receipt DecisionRecorded và lastReceiptHash; nút "Verify full receipt chain" kiểm toàn chuỗi. Kiểm chứng thật trên chuỗi: intent #5 BLOCK/OVER_SYMBOL_CAP khớp cả 4 kiểm tra; toàn chuỗi 34/34 receipt tính lại khớp, 34/34 liên kết prev resolve, head khớp event mới nhất (58 decision events). ethers đóng gói cục bộ (dashboard/ethers.min.js) không phụ thuộc CDN; quét event theo khúc 40.000 block qua publicnode vì sepolia.base.org giới hạn eth_getLogs 200 block.
+- Test: 27/27 xanh (thêm 10 ca biên: lệch giá đúng ngưỡng ±200bps, chia nhỏ 8×$100 chạm đúng trần mã $800, owner từ chối REVIEW hoàn tiền đúng số + bằng chứng không bị đốt, BLOCK không đốt bằng chứng/ngân sách, hết hạn REVIEW đúng mốc giây, cửa sổ 24h cuộn, tính lại receipt hash, giới hạn 16 bằng chứng, trạng thái cuối không thao tác lại, trần mỗi lệnh đúng $500).
+- x402 stretch: trang dashboard/x402.html (thiết kế endpoint bằng chứng trả phí + mẫu 402) kèm bundle mẫu thật dashboard/evidence-sample.json sinh từ agent/evidence.js (ANTc, 4 bằng chứng, Chainlink khớp API).
+- Số liệu lúc hoàn thành Ngày 2: 34 intent đã quyết (30 ALLOW, 4 BLOCK, 0 REVIEW treo); traction #10–34 = 25 intent $20 hằng giờ.
+- Ảnh: docs/dashboard-2026-12-10.png + docs/dashboard-verify-2026-12-10.png cho video 11/12.
+- Chờ Pham: đăng build-in-public #2 (docs/BUILD-IN-PUBLIC.md) trên @bearbaba168; duyệt giao diện dashboard.
+- Ngày 3 (11/12): video demo 2–3 phút + thread X nộp bài (sáng), Pham đăng gửi link; 12/12 điền form trước 20:00 VN.

@@ -16,17 +16,20 @@ Code: github.com/bearbaba/base-stocks-maxxing
 
 Demo video next.
 
-## Post 2 — 10/12 (testnet live)
+## Post 2 — 10/12 (verify-a-decision + traction numbers) — sẵn sàng, Pham đăng trên @bearbaba168
 
-StockGate is live on Base Sepolia.
+Day 2 of building StockGate for @buildonbase Stocks Maxxing
 
-The agent pulls real NAV prices for Coinbase tokenized stocks, builds an evidence bundle, and the gate decides onchain:
-• clean buy → ALLOW, filled
-• split orders → BLOCK at the per-symbol cap
-• stale price evidence → BLOCK on deviation
-• thin evidence → REVIEW until the owner approves
+The gate has now decided 34 agent intents on Base Sepolia: 30 ALLOW, 4 BLOCK — a split order stopped at the per-symbol cap, stale-price evidence blocked on deviation, duplicate evidence rejected, and one large order owner-rejected and refunded.
 
-Every decision is receipt-chained. Demo video next.
+Every hour the agent submits a fresh $20 intent backed by live NAV evidence (Coinbase Tokenized Stocks API + Chainlink). 25 scheduled intents so far, every decision receipt-chained.
+
+New today: verify any decision yourself. The dashboard recomputes the receipt hash in your browser and checks the chain against the contract. 27 contract tests green.
+
+Try it: bearbaba.github.io/base-stocks-maxxing/dashboard/?intent=5
+(intent #5 is the split order the gate BLOCKed)
+
+Demo video tomorrow.
 
 ## Submission post — 11/12 (with video)
 

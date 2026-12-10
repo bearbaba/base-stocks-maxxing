@@ -230,4 +230,155 @@ describe("StockGate", function () {
     expect(await aapl.balanceOf(owner.address)).to.equal(0n);
     expect(await aapl.balanceOf(agent.address)).to.equal(S("0.4"));
   });
+
+  // ---------------------------------------------------------- day-2 edge cases
+
+  it("price deviation exactly at tolerance passes; one tick beyond blocks (both sides)", async function () {
+    // Tolerance 200bps on ref $250 → allowed implied price [$245, $255].
+    await amm.setPrice(await aapl.getAddress(), U(255)); // exactly +200bps
+    let r = await submit(aapl, U(100), AAPL_PRICE, ["b1", "b2", "b3"]);
+    expect((await gate.getIntent(r.id)).decision).to.equal(1n); // ALLOW
+
+    await amm.setPrice(await aapl.getAddress(), U("255.01")); // +200.4bps
+    r = await submit(aapl, U(100), AAPL_PRICE, ["b4", "b5", "b6"]);
+    expect((await gate.getIntent(r.id)).reason).to.equal(12n); // PRICE_DEVIATION
+
+    await amm.setPrice(await aapl.getAddress(), U(245)); // exactly -200bps
+    r = await submit(aapl, U(100), AAPL_PRICE, ["b7", "b8", "b9"]);
+    expect((await gate.getIntent(r.id)).decision).to.equal(1n); // ALLOW
+
+    await amm.setPrice(await aapl.getAddress(), U("244.99")); // -200.4bps
+    r = await submit(aapl, U(100), AAPL_PRICE, ["b10", "b11", "b12"]);
+    expect((await gate.getIntent(r.id)).reason).to.equal(12n); // PRICE_DEVIATION
+  });
+
+  it("many small split orders accumulate to the exact symbol cap, then block", async function () {
+    // 8 x $100 = $800 = symbolCap exactly: every order still ALLOWs
+    // (cap blocks only when cumulative would exceed it).
+    for (let k = 0; k < 8; k++) {
+      const { id } = await submit(aapl, U(100), AAPL_PRICE, [`sp${k}a`, `sp${k}b`, `sp${k}c`]);
+      expect((await gate.getIntent(id)).decision).to.equal(1n);
+    }
+    expect(await gate.symbolSpent(agent.address, await aapl.getAddress())).to.equal(U(800));
+    const { id } = await submit(aapl, U(1), AAPL_PRICE, ["sp9a", "sp9b", "sp9c"]);
+    const it = await gate.getIntent(id);
+    expect(it.decision).to.equal(3n); // BLOCK
+    expect(it.reason).to.equal(11n); // OVER_SYMBOL_CAP
+    // The other symbol is unaffected by AAPL's exhausted cap.
+    const other = await submit(nvda, U(100), NVDA_PRICE, ["sp10a", "sp10b", "sp10c"]);
+    expect((await gate.getIntent(other.id)).decision).to.equal(1n);
+  });
+
+  it("owner rejects a thin-evidence REVIEW: exact refund, evidence not burned", async function () {
+    const before = await usdc.balanceOf(agent.address);
+    const { id } = await submit(aapl, U(100), AAPL_PRICE, ["thin-1", "thin-2"]);
+    expect((await gate.getIntent(id)).reason).to.equal(2n); // INSUFFICIENT_EVIDENCE
+    await gate.rejectIntent(id);
+    const it = await gate.getIntent(id);
+    expect(it.status).to.equal(3n); // REFUNDED
+    expect(it.reason).to.equal(15n); // OWNER_REJECTED
+    expect(await usdc.balanceOf(agent.address)).to.equal(before);
+    expect(await usdc.balanceOf(await gate.getAddress())).to.equal(0n);
+    // REVIEW/REJECT never spends evidence: top the bundle up and resubmit.
+    expect(await gate.evidenceSpent(ev("thin-1"))).to.equal(false);
+    const again = await submit(aapl, U(100), AAPL_PRICE, ["thin-1", "thin-2", "thin-3"]);
+    expect((await gate.getIntent(again.id)).decision).to.equal(1n); // ALLOW
+  });
+
+  it("blocked intent burns neither evidence nor symbol budget", async function () {
+    await amm.setPrice(await aapl.getAddress(), U(300)); // stale evidence price
+    const { id } = await submit(aapl, U(100), AAPL_PRICE, ["fix-1", "fix-2", "fix-3"]);
+    expect((await gate.getIntent(id)).reason).to.equal(12n); // PRICE_DEVIATION
+    expect(await gate.symbolSpent(agent.address, await aapl.getAddress())).to.equal(0n);
+    expect(await gate.evidenceSpent(ev("fix-1"))).to.equal(false);
+    // Agent refreshes its evidence price and resubmits the same bundle.
+    await amm.setPrice(await aapl.getAddress(), AAPL_PRICE);
+    const again = await submit(aapl, U(100), AAPL_PRICE, ["fix-1", "fix-2", "fix-3"]);
+    expect((await gate.getIntent(again.id)).decision).to.equal(1n); // ALLOW
+  });
+
+  it("review expiry boundary: one second early reverts, at timeout it expires", async function () {
+    const { id } = await submit(aapl, U(100), AAPL_PRICE, ["exp-1", "exp-2"]);
+    const createdAt = (await gate.getIntent(id)).createdAt;
+    await ethers.provider.send("evm_setNextBlockTimestamp", [Number(createdAt) + 3599]);
+    await expect(gate.expireIntent(id)).to.be.revertedWithCustomError(gate, "NotExpired");
+    await ethers.provider.send("evm_setNextBlockTimestamp", [Number(createdAt) + 3600]);
+    await gate.connect(stranger).expireIntent(id);
+    const it = await gate.getIntent(id);
+    expect(it.status).to.equal(3n); // REFUNDED
+    expect(it.reason).to.equal(16n); // REVIEW_EXPIRED
+    // Expired review does not burn evidence either.
+    const again = await submit(aapl, U(100), AAPL_PRICE, ["exp-1", "exp-2", "exp-3"]);
+    expect((await gate.getIntent(again.id)).decision).to.equal(1n);
+  });
+
+  it("rolling 24h daily window resets after a day", async function () {
+    await submit(aapl, U(250), AAPL_PRICE, ["w1", "w2", "w3"]);
+    await submit(nvda, U(250), NVDA_PRICE, ["w4", "w5", "w6"]);
+    await submit(aapl, U(250), AAPL_PRICE, ["w7", "w8", "w9"]);
+    await submit(nvda, U(250), NVDA_PRICE, ["w10", "w11", "w12"]); // 1000 = daily cap
+    const held = await submit(aapl, U(10), AAPL_PRICE, ["w13", "w14", "w15"]);
+    expect((await gate.getIntent(held.id)).reason).to.equal(4n); // DAILY_CAP_REVIEW
+    await increaseTime(86401);
+    const fresh = await submit(aapl, U(10), AAPL_PRICE, ["w16", "w17", "w18"]);
+    expect((await gate.getIntent(fresh.id)).decision).to.equal(1n); // ALLOW in new window
+    expect(await gate.windowExecuted(agent.address)).to.equal(U(10));
+  });
+
+  it("receipt hash recomputes from stored fields (dashboard verification mirror)", async function () {
+    const coder = ethers.AbiCoder.defaultAbiCoder();
+    const recompute = (it) =>
+      ethers.keccak256(
+        coder.encode(
+          ["bytes32", "uint256", "address", "address", "uint256", "uint256", "bytes32", "uint8", "uint8", "uint256"],
+          [it.prevReceiptHash, it.id, it.agent, it.token, it.notional, it.refPrice, it.evidenceDigest, it.decision, it.reason, it.decidedAt]
+        )
+      );
+    const a = await submit(aapl, U(100), AAPL_PRICE, ["rc1", "rc2", "rc3"]); // ALLOW
+    expect(recompute(await gate.getIntent(a.id))).to.equal((await gate.getIntent(a.id)).receiptHash);
+    const b = await submit(aapl, U(100), AAPL_PRICE, ["rc4"]); // REVIEW, then owner approves
+    await gate.approveIntent(b.id);
+    const approved = await gate.getIntent(b.id);
+    expect(recompute(approved)).to.equal(approved.receiptHash);
+    expect(await gate.lastReceiptHash()).to.equal(approved.receiptHash);
+  });
+
+  it("evidence bundle limits: 16 IDs accepted, 17 revert; zero inputs revert", async function () {
+    const labels16 = Array.from({ length: 16 }, (_, i) => `max-${i}`);
+    const { id } = await submit(aapl, U(100), AAPL_PRICE, labels16);
+    expect((await gate.getIntent(id)).decision).to.equal(1n);
+    const ids17 = Array.from({ length: 17 }, (_, i) => ev(`over-${i}`));
+    await expect(
+      gate.connect(agent).submitIntent(await aapl.getAddress(), U(100), AAPL_PRICE, ids17, digestOf(ids17))
+    ).to.be.revertedWithCustomError(gate, "BadInput");
+    const ids = ["z1", "z2", "z3"].map(ev);
+    await expect(
+      gate.connect(agent).submitIntent(await aapl.getAddress(), 0n, AAPL_PRICE, ids, digestOf(ids))
+    ).to.be.revertedWithCustomError(gate, "BadInput");
+    await expect(
+      gate.connect(agent).submitIntent(await aapl.getAddress(), U(100), 0n, ids, digestOf(ids))
+    ).to.be.revertedWithCustomError(gate, "BadInput");
+  });
+
+  it("terminal intents reject further owner actions", async function () {
+    const r = await submit(aapl, U(100), AAPL_PRICE, ["t1"]); // REVIEW
+    await gate.rejectIntent(r.id);
+    await expect(gate.approveIntent(r.id)).to.be.revertedWithCustomError(gate, "NotEscrowed");
+    await expect(gate.rejectIntent(r.id)).to.be.revertedWithCustomError(gate, "NotEscrowed");
+    const a = await submit(aapl, U(100), AAPL_PRICE, ["t2"]); // REVIEW
+    await gate.approveIntent(a.id);
+    await expect(gate.approveIntent(a.id)).to.be.revertedWithCustomError(gate, "NotEscrowed");
+    await expect(gate.expireIntent(a.id)).to.be.revertedWithCustomError(gate, "NotEscrowed");
+  });
+
+  it("per-trade cap boundary: exactly $500 goes to owner approval, not BLOCK", async function () {
+    const { id } = await submit(aapl, U(500), AAPL_PRICE, ["cap-1", "cap-2", "cap-3"]);
+    let it = await gate.getIntent(id);
+    expect(it.decision).to.equal(2n); // REVIEW
+    expect(it.reason).to.equal(3n); // OWNER_APPROVAL_REQUIRED
+    await gate.approveIntent(id);
+    it = await gate.getIntent(id);
+    expect(it.status).to.equal(2n); // EXECUTED
+    expect(await gate.symbolSpent(agent.address, await aapl.getAddress())).to.equal(U(500));
+  });
 });

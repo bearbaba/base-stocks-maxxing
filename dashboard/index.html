@@ -7,7 +7,7 @@
 <style>
   :root { color-scheme: dark; }
   body { font-family: ui-sans-serif, system-ui, sans-serif; background:#0b0f17; color:#e6edf3; margin:0; padding:24px; }
-  h1 { font-size:22px; margin:0 0 4px; } .sub { color:#8b98a9; margin-bottom:20px; }
+  h1 { font-size:22px; margin:0 0 4px; } .sub { color:#8b98a9; margin-bottom:20px; line-height:1.5; max-width:900px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:20px; }
   .card { background:#121826; border:1px solid #22304a; border-radius:10px; padding:14px; }
   .card .k { color:#8b98a9; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
@@ -15,58 +15,172 @@
   table { width:100%; border-collapse:collapse; background:#121826; border:1px solid #22304a; border-radius:10px; overflow:hidden; }
   th,td { padding:8px 10px; text-align:left; font-size:13px; border-bottom:1px solid #1c2740; }
   th { color:#8b98a9; font-weight:600; }
+  tbody tr { cursor:pointer; } tbody tr:hover { background:#16203a; }
   .ALLOW{color:#3fb950;font-weight:700}.REVIEW{color:#d29922;font-weight:700}.BLOCK{color:#f85149;font-weight:700}
   a{color:#58a6ff;text-decoration:none} a:hover{text-decoration:underline}
   .mono{font-family:ui-monospace,monospace;font-size:12px}
-  button{background:#1f6feb;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
-  .note{color:#8b98a9;font-size:13px;margin-top:16px;line-height:1.5}
+  button{background:#1f6feb;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px}
+  button.secondary{background:#212d45;color:#e6edf3;border:1px solid #33456b}
+  button.small{padding:4px 10px;font-size:12px}
+  input[type=number]{background:#0b0f17;color:#e6edf3;border:1px solid #33456b;border-radius:8px;padding:8px 10px;font-size:14px;width:130px}
+  .note{color:#8b98a9;font-size:13px;margin-top:16px;line-height:1.5;max-width:900px}
+  .panel{background:#121826;border:1px solid #22304a;border-radius:10px;padding:16px;margin-top:24px;max-width:900px}
+  .panel h2{margin:0 0 6px;font-size:17px}
+  .kv{display:grid;grid-template-columns:190px 1fr;gap:6px 14px;margin-top:12px;font-size:13px}
+  .kv .k{color:#8b98a9}
+  .ok{color:#3fb950;font-weight:700}.bad{color:#f85149;font-weight:700}.warn{color:#d29922;font-weight:700}
+  .check{margin-top:10px;font-size:13px;line-height:1.6}
+  .rowbtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
 </style>
 </head>
 <body>
 <h1>StockGate — evidence-gated stock trading for AI agents</h1>
-<div class="sub">Live read of the StockGate contract on Base Sepolia (chainId 84532). Testnet execution with mock stock tokens seeded at live Coinbase Tokenized Stocks NAV prices. Not a broker; no US-user trading; no returns promised.</div>
+<div class="sub">Live read of the StockGate contract on Base Sepolia (chainId 84532). Testnet execution with mock stock tokens seeded at live Coinbase Tokenized Stocks NAV prices. Evidence bundles come from the live Coinbase Tokenized Stocks API plus Chainlink NAV feed reads on Base mainnet (read-only). Not a broker; no US-user trading; no returns promised.</div>
 <div class="grid" id="cards"></div>
 <button id="refresh">Refresh from chain</button>
+
+<div class="panel" id="verify-panel">
+  <h2>Verify a decision</h2>
+  <div style="color:#8b98a9;font-size:13px;line-height:1.5">Pick any intent and this page re-checks it against the contract in your browser: it recomputes the receipt hash from the stored fields, confirms the receipt chains to the previous decision, and compares the chain head with <span class="mono">lastReceiptHash()</span>. No trust in this page required — every input is read live from Base Sepolia.</div>
+  <div class="rowbtns">
+    <input type="number" id="verify-id" min="1" placeholder="Intent ID">
+    <button id="verify-btn">Verify intent</button>
+    <button id="verify-all-btn" class="secondary">Verify full receipt chain</button>
+  </div>
+  <div id="verify-out"></div>
+</div>
+
 <h2 style="margin-top:24px">Decisions (receipt-chained audit trail)</h2>
-<table><thead><tr><th>#</th><th>Symbol</th><th>Notional (USDC)</th><th>Ref price ($)</th><th>Decision</th><th>Reason</th><th>Filled (shares)</th><th>Receipt</th></tr></thead><tbody id="rows"></tbody></table>
-<p class="note">Verify a decision: every receipt hash chains to the previous one (<span class="mono">receiptHash = keccak256(prev, id, agent, token, notional, refPrice, evidenceDigest, decision, reason, timestamp)</span>). Open the gate on Basescan Sepolia and compare <span class="mono">lastReceiptHash</span> and each intent's <span class="mono">prevReceiptHash</span> — a rewritten history would break the chain. Evidence bundles come from the live Coinbase Tokenized Stocks API plus Chainlink NAV feed reads on Base mainnet (read-only).</p>
-<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<table><thead><tr><th>#</th><th>Symbol</th><th>Notional (USDC)</th><th>Ref price ($)</th><th>Decision</th><th>Reason</th><th>Filled (shares)</th><th>Receipt</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note">Receipt formula: <span class="mono">receiptHash = keccak256(abi.encode(prevReceiptHash, id, agent, token, notional, refPrice, evidenceDigest, decision, reason, decidedAt))</span>. Each decision's receipt becomes the next decision's <span class="mono">prevReceiptHash</span>, so rewriting history would break the chain. Cross-check on <a href="https://sepolia.basescan.org/address/0xD982083ea3ae470DEF884f74DcccAFd48Be39497" target="_blank" rel="noopener">Basescan Sepolia</a>. Paid evidence access for agents is sketched on the <a href="x402.html">x402 evidence page</a>.</p>
+<script src="ethers.min.js"></script>
 <script src="config.js"></script>
 <script>
 const DECISIONS=["NONE","ALLOW","REVIEW","BLOCK"];
 const REASONS=["NONE","OK","INSUFFICIENT_EVIDENCE","OWNER_APPROVAL_REQUIRED","DAILY_CAP_REVIEW","EVIDENCE_CONTRADICTION","NO_EVIDENCE","EVIDENCE_DIGEST_MISMATCH","DUPLICATE_EVIDENCE","EVIDENCE_REUSED","OVER_TRADE_CAP","OVER_SYMBOL_CAP","PRICE_DEVIATION","TOKEN_NOT_ALLOWLISTED","OWNER_APPROVED","OWNER_REJECTED","REVIEW_EXPIRED"];
+const STATUSES=["NONE","ESCROWED","EXECUTED","REFUNDED"];
 const ABI=[
  "function nextIntentId() view returns (uint256)",
  "function lastReceiptHash() view returns (bytes32)",
  "function owner() view returns (address)",
  "function paused() view returns (bool)",
  "function getIntent(uint256) view returns (tuple(uint256 id,address agent,address token,uint256 notional,uint256 refPrice,bytes32 evidenceDigest,uint256 evidenceCount,uint256 filledOut,uint8 decision,uint8 reason,uint8 status,bool contradictionFlagged,uint256 createdAt,uint256 decidedAt,bytes32 prevReceiptHash,bytes32 receiptHash))",
- "function policies(address) view returns (bool registered,uint256 perTradeCap,uint256 symbolCap,uint256 dailyCap,uint256 approvalThreshold,uint16 maxDeviationBps,uint8 minEvidence,bool allowlistEnabled)"
+ "function policies(address) view returns (bool registered,uint256 perTradeCap,uint256 symbolCap,uint256 dailyCap,uint256 approvalThreshold,uint16 maxDeviationBps,uint8 minEvidence,bool allowlistEnabled)",
+ "event DecisionRecorded(uint256 indexed id, uint8 decision, uint8 reason, bytes32 receiptHash)"
 ];
 const fmt=(v,d)=> (Number(v)/10**d).toLocaleString(undefined,{maximumFractionDigits:6});
-async function load(){
-  const cfg=window.STOCKGATE_CONFIG;
-  const provider=new ethers.JsonRpcProvider(cfg.rpc);
-  const gate=new ethers.Contract(cfg.gate,ABI,provider);
-  const [next,head,owner,paused,pol]=await Promise.all([gate.nextIntentId(),gate.lastReceiptHash(),gate.owner(),gate.paused(),gate.policies(cfg.agent)]);
-  const symByAddr={}; for(const [s,v] of Object.entries(cfg.stocks)) symByAddr[v.mock.toLowerCase()]=s;
-  let counts={ALLOW:0,REVIEW:0,BLOCK:0}; let rows="";
-  for(let i=Number(next)-1;i>=0;i--){
-    const it=await gate.getIntent(i);
-    const d=DECISIONS[Number(it.decision)]; if(counts[d]!==undefined)counts[d]++;
-    rows+=`<tr><td>${it.id}</td><td>${symByAddr[it.token.toLowerCase()]||it.token.slice(0,10)+"…"}</td><td>${fmt(it.notional,6)}</td><td>${fmt(it.refPrice,6)}</td><td class="${d}">${d}</td><td>${REASONS[Number(it.reason)]}</td><td>${fmt(it.filledOut,18)}</td><td class="mono">${it.receiptHash.slice(0,14)}…</td></tr>`;
+const ts=(v)=> new Date(Number(v)*1000).toISOString().replace("T"," ").slice(0,19)+" UTC";
+const coder=ethers.AbiCoder.defaultAbiCoder();
+function recomputeReceipt(it){
+  return ethers.keccak256(coder.encode(
+    ["bytes32","uint256","address","address","uint256","uint256","bytes32","uint8","uint8","uint256"],
+    [it.prevReceiptHash,it.id,it.agent,it.token,it.notional,it.refPrice,it.evidenceDigest,it.decision,it.reason,it.decidedAt]
+  ));
+}
+let gate, cfg, intentsById={}, eventReceipts=null;
+function symOf(addr){ for(const [s,v] of Object.entries(cfg.stocks)) if(v.mock.toLowerCase()===addr.toLowerCase()) return s; return addr.slice(0,10)+"…"; }
+async function loadEventReceipts(){
+  if(eventReceipts) return eventReceipts;
+  const logsGate=new ethers.Contract(cfg.gate,ABI,new ethers.JsonRpcProvider(cfg.logsRpc||cfg.rpc));
+  const latest=await logsGate.runner.provider.getBlockNumber();
+  const CHUNK=40000, evs=[];
+  for(let from=cfg.deployBlock;from<=latest;from+=CHUNK){
+    const to=Math.min(from+CHUNK-1,latest);
+    evs.push(...await logsGate.queryFilter(logsGate.filters.DecisionRecorded(), from, to));
   }
-  document.getElementById("rows").innerHTML=rows||'<tr><td colspan="8">No intents yet.</td></tr>';
+  evs.sort((a,b)=>a.blockNumber-b.blockNumber||a.index-b.index);
+  eventReceipts=evs.map(e=>({id:Number(e.args.id),decision:Number(e.args.decision),reason:Number(e.args.reason),receiptHash:e.args.receiptHash,blockNumber:e.blockNumber}));
+  return eventReceipts;
+}
+async function load(){
+  cfg=window.STOCKGATE_CONFIG;
+  const provider=new ethers.JsonRpcProvider(cfg.rpc);
+  gate=new ethers.Contract(cfg.gate,ABI,provider);
+  const [next,head,owner,paused,pol]=await Promise.all([gate.nextIntentId(),gate.lastReceiptHash(),gate.owner(),gate.paused(),gate.policies(cfg.agent)]);
+  const total=Number(next)-1;
+  let counts={ALLOW:0,REVIEW:0,BLOCK:0}; let rows=""; intentsById={};
+  for(let i=total;i>=1;i--){
+    const it=await gate.getIntent(i); intentsById[i]=it;
+    const d=DECISIONS[Number(it.decision)]; if(counts[d]!==undefined)counts[d]++;
+    rows+=`<tr data-id="${it.id}"><td>${it.id}</td><td>${symOf(it.token)}</td><td>${fmt(it.notional,6)}</td><td>${fmt(it.refPrice,6)}</td><td class="${d}">${d}</td><td>${REASONS[Number(it.reason)]}</td><td>${fmt(it.filledOut,18)}</td><td class="mono">${it.receiptHash.slice(0,14)}…</td><td><button class="small secondary" data-verify="${it.id}">Verify</button></td></tr>`;
+  }
+  document.getElementById("rows").innerHTML=rows||'<tr><td colspan="9">No intents yet.</td></tr>';
   document.getElementById("cards").innerHTML=`
    <div class="card"><div class="k">StockGate (Base Sepolia)</div><div class="v mono"><a href="https://sepolia.basescan.org/address/${cfg.gate}" target="_blank" rel="noopener">${cfg.gate}</a></div></div>
-   <div class="card"><div class="k">Intents</div><div class="v">${next}</div></div>
+   <div class="card"><div class="k">Intents decided</div><div class="v">${total}</div></div>
    <div class="card"><div class="k">Decisions</div><div class="v"><span class="ALLOW">${counts.ALLOW} ALLOW</span> · <span class="REVIEW">${counts.REVIEW} REVIEW</span> · <span class="BLOCK">${counts.BLOCK} BLOCK</span></div></div>
    <div class="card"><div class="k">Receipt chain head</div><div class="v mono">${head}</div></div>
-   <div class="card"><div class="k">Agent policy</div><div class="v">per-trade $${fmt(pol.perTradeCap,6)} · symbol $${fmt(pol.symbolCap,6)} · daily $${fmt(pol.dailyCap,6)} · approval ≥ $${fmt(pol.approvalThreshold,6)}</div></div>
+   <div class="card"><div class="k">Agent policy</div><div class="v">per-trade $${fmt(pol.perTradeCap,6)} · symbol $${fmt(pol.symbolCap,6)} · daily $${fmt(pol.dailyCap,6)} · approval ≥ $${fmt(pol.approvalThreshold,6)} · deviation ≤ ${pol.maxDeviationBps}bps</div></div>
    <div class="card"><div class="k">Gate state</div><div class="v">${paused?"PAUSED":"live"} · owner <span class="mono">${owner.slice(0,12)}…</span></div></div>`;
+  document.querySelectorAll("[data-verify]").forEach(b=>b.onclick=(e)=>{e.stopPropagation();verifyIntent(Number(b.dataset.verify));});
+  document.querySelectorAll("#rows tr").forEach(tr=>tr.onclick=()=>verifyIntent(Number(tr.dataset.id)));
 }
-document.getElementById("refresh").onclick=()=>load().catch(e=>alert(e.message));
-load().catch(e=>{document.getElementById("rows").innerHTML=`<tr><td colspan="8">Chain read failed: ${e.message}</td></tr>`;});
+async function verifyIntent(id){
+  const out=document.getElementById("verify-out");
+  document.getElementById("verify-id").value=id;
+  out.innerHTML=`<div class="check">Reading intent #${id} from Base Sepolia…</div>`;
+  try{
+    if(!gate) await load();
+    const total=Number(await gate.nextIntentId())-1;
+    if(!Number.isInteger(id)||id<1||id>total){ out.innerHTML=`<div class="check"><span class="bad">No intent #${id}.</span> The gate has decided intents 1–${total}.</div>`; return; }
+    const [it,head,evs]=await Promise.all([gate.getIntent(id),gate.lastReceiptHash(),loadEventReceipts()]);
+    const d=DECISIONS[Number(it.decision)], r=REASONS[Number(it.reason)], s=STATUSES[Number(it.status)];
+    const recomputed=recomputeReceipt(it);
+    const hashOk=recomputed.toLowerCase()===it.receiptHash.toLowerCase();
+    const receiptSet=new Set(evs.map(e=>e.receiptHash.toLowerCase()));
+    const prevOk=it.prevReceiptHash===ethers.ZeroHash || receiptSet.has(it.prevReceiptHash.toLowerCase());
+    const isHead=it.receiptHash.toLowerCase()===head.toLowerCase();
+    const successor=Object.values(intentsById).find(x=>x.prevReceiptHash.toLowerCase()===it.receiptHash.toLowerCase());
+    const evCount=evs.filter(e=>e.id===id).length;
+    out.innerHTML=`
+     <div class="kv">
+      <div class="k">Intent</div><div>#${it.id} · ${symOf(it.token)} · $${fmt(it.notional,6)} at evidence ref $${fmt(it.refPrice,6)}</div>
+      <div class="k">Decision</div><div><span class="${d}">${d}</span> · ${r} · status ${s}${it.contradictionFlagged?' · <span class="warn">contradiction flagged</span>':''}</div>
+      <div class="k">Filled</div><div>${fmt(it.filledOut,18)} shares to agent <span class="mono">${it.agent}</span></div>
+      <div class="k">Evidence</div><div>${it.evidenceCount} evidence IDs · digest <span class="mono">${it.evidenceDigest}</span></div>
+      <div class="k">Decided at</div><div>${ts(it.decidedAt)} (submitted ${ts(it.createdAt)})</div>
+      <div class="k">Receipt hash</div><div class="mono">${it.receiptHash}</div>
+      <div class="k">Previous receipt</div><div class="mono">${it.prevReceiptHash}</div>
+     </div>
+     <div class="check">
+      ${hashOk?'<span class="ok">✓ Receipt recomputes</span> — keccak256 of the stored fields equals the onchain receipt hash.':'<span class="bad">✗ Receipt mismatch</span> — recomputed '+recomputed}
+      <br>${prevOk?'<span class="ok">✓ Chain link intact</span> — prevReceiptHash matches an earlier DecisionRecorded receipt (or genesis).':'<span class="bad">✗ Chain link broken</span> — prevReceiptHash not found among recorded receipts.'}
+      <br>${isHead?'<span class="ok">✓ Chain head</span> — this receipt equals lastReceiptHash(): it is the latest decision.':(successor?`<span class="ok">✓ Linked forward</span> — intent #${successor.id} chains from this receipt.`:'<span class="warn">○ No stored successor yet</span> — a later decision may chain from an intermediate receipt; see the DecisionRecorded events.')}
+      <br><span class="ok">✓ Onchain record</span> — ${evCount} DecisionRecorded event(s) for this intent on <a href="https://sepolia.basescan.org/address/${cfg.gate}" target="_blank" rel="noopener">Basescan Sepolia</a>.
+     </div>`;
+    document.getElementById("verify-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){ out.innerHTML=`<div class="check"><span class="bad">Verification failed:</span> ${e.message}</div>`; }
+}
+async function verifyAll(){
+  const out=document.getElementById("verify-out");
+  out.innerHTML=`<div class="check">Recomputing every receipt…</div>`;
+  try{
+    if(!gate) await load();
+    const [total,head,evs]=await Promise.all([gate.nextIntentId().then(n=>Number(n)-1),gate.lastReceiptHash(),loadEventReceipts()]);
+    const receiptSet=new Set(evs.map(e=>e.receiptHash.toLowerCase()));
+    let hashOk=0, prevOk=0; const failures=[];
+    for(let i=1;i<=total;i++){
+      const it=intentsById[i]||await gate.getIntent(i);
+      if(recomputeReceipt(it).toLowerCase()===it.receiptHash.toLowerCase()) hashOk++; else failures.push(`#${i} hash`);
+      if(it.prevReceiptHash===ethers.ZeroHash||receiptSet.has(it.prevReceiptHash.toLowerCase())) prevOk++; else failures.push(`#${i} prev-link`);
+    }
+    const lastEv=evs[evs.length-1];
+    const headOk=lastEv && lastEv.receiptHash.toLowerCase()===head.toLowerCase();
+    out.innerHTML=`<div class="check">
+      ${hashOk===total?'<span class="ok">✓</span>':'<span class="bad">✗</span>'} ${hashOk}/${total} stored receipts recompute exactly from their fields.
+      <br>${prevOk===total?'<span class="ok">✓</span>':'<span class="bad">✗</span>'} ${prevOk}/${total} prevReceiptHash links resolve to an earlier recorded receipt.
+      <br>${headOk?'<span class="ok">✓</span>':'<span class="bad">✗</span>'} lastReceiptHash() ${headOk?'equals':'does not equal'} the latest DecisionRecorded receipt (${evs.length} decision events since deploy block ${cfg.deployBlock}).
+      ${failures.length?`<br><span class="bad">Failures:</span> ${failures.join(", ")}`:'<br><span class="ok">Full receipt chain verified in your browser.</span>'}
+    </div>`;
+  }catch(e){ out.innerHTML=`<div class="check"><span class="bad">Chain verification failed:</span> ${e.message}</div>`; }
+}
+document.getElementById("refresh").onclick=()=>{eventReceipts=null;load().catch(e=>alert(e.message));};
+document.getElementById("verify-btn").onclick=()=>verifyIntent(Number(document.getElementById("verify-id").value));
+document.getElementById("verify-all-btn").onclick=verifyAll;
+load().then(()=>{
+  const q=new URLSearchParams(location.search).get("intent");
+  if(q) verifyIntent(Number(q));
+}).catch(e=>{document.getElementById("rows").innerHTML=`<tr><td colspan="9">Chain read failed: ${e.message}</td></tr>`;});
 </script>
 </body>
 </html>
