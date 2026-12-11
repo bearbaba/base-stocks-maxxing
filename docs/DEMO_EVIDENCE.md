@@ -58,3 +58,13 @@ Base Sepolia uses mock stock tokens seeded at the live NAV prices.
 - A local-chain run of the same 9 scenarios passed on 2026-12-08
   (chainId 31337, receipt head 0x49ceaee2eaa0b37c450a11a1c9cc5f33bca84b51c653d164c58b862d8e742e4d);
   17/17 contract tests pass (`npm test`).
+
+## Video demo run (11/12/2026, live for submission video)
+
+Run: 2026-12-11T03:35:45.791Z · gate 0xD982083ea3ae470DEF884f74DcccAFd48Be39497 · receipt head after run: 0xcd7b39c5919430cc9f48dfbf3e4db0e25440b94d1504f943720538a533ea4113
+
+| Intent | Case | Symbol | Notional | Decision | Reason | Filled | Tx |
+|---:|---|---|---:|---|---|---:|---|
+| 62 | ALLOW — clean buy, full evidence | CRCLc | 50 | ALLOW | OK | 1.1075022780214356 | 0x711ecaed77533f52b6695506092e0f31393db0f5f11d2bb170e5d9ab32800586 |
+| 63 | REVIEW — thin evidence, owner approves | TSLAc | 80 | ALLOW | OWNER_APPROVED | 0.23270991375241182 | 0x54a81281dada5415fcbe4bacbc2c5d0aee9752370972c97f2136c74095607d3f |
+| 64 | BLOCK — stale price evidence | ANTc | 50 | BLOCK | PRICE_DEVIATION | 0 | 0xe6ae24c5dad7f7f0e5b7fdf1860bb37dd9269c2453ef38bef7b2803673499180 |

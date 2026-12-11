@@ -4,3 +4,6 @@ cache/
 .env
 *.key
 node_modules
+
+video/work/
+video/check-*.png
