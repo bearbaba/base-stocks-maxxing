@@ -5,14 +5,39 @@ Thể lệ chuẩn: https://www.base.org/stocksmaxxing + /rules (đọc lại 11
 
 ## 1. Video demo
 
-- YouTube (kênh Mạnh huy @Huymtc202): **<<VIDEO_LINK>>**
-- File dự phòng: `video/stockgate-demo.mp4` trong repo workspace (1280×720, giọng đọc tiếng Anh + phụ đề đốt sẵn).
+- YouTube (kênh Mạnh huy @Huymtc202): **<<VIDEO_LINK>>** — tải lên bằng Chrome của Pham (metadata sẵn ở mục dưới; video 125,6 giây, 1280×720, loudnorm −14,96 LUFS).
+- Link công khai dự phòng (phát được ngay, dùng khi YouTube chậm/chặn): https://github.com/bearbaba/base-stocks-maxxing/releases/download/v1.0.0/stockgate-demo.mp4
+- File gốc: `video/stockgate-demo.mp4` (1280×720, giọng đọc tiếng Anh + phụ đề đốt sẵn, khung hình đã kiểm tra bằng mắt).
 - Nội dung: hook → bằng chứng giá thật (Coinbase Tokenized Stocks API + Chainlink NAV khớp $45.1466 cho CRCLc) → 3 ca trực tiếp trên Base Sepolia ngày 11/12/2026 → khung verify tính lại receipt hash → kết.
 - Ca trực tiếp trong video (bằng chứng đầy đủ: `docs/VIDEO_DEMO_RUN.json`, mục "Video demo run" trong `docs/DEMO_EVIDENCE.md`):
   - Intent **#62** CRCLc $50 → **ALLOW/OK**, filled 1.1075 shares, tx `0x711ecaed77533f52b6695506092e0f31393db0f5f11d2bb170e5d9ab32800586`
   - Intent **#63** TSLAc $80, bằng chứng mỏng (2/4) → **REVIEW/INSUFFICIENT_EVIDENCE** → chủ duyệt tx `0x4c8daa077ead62b31b2a9d56cf2d4fca2b21b40d27e3fb2867e07e93dd7d529a` → **ALLOW/OWNER_APPROVED**, filled 0.2327 shares, submit tx `0x54a81281dada5415fcbe4bacbc2c5d0aee9752370972c97f2136c74095607d3f`
   - Intent **#64** ANTc $50, giá bằng chứng $103.81 so với giá venue $113.90 (lệch 8,9% > trần 2%) → **BLOCK/PRICE_DEVIATION**, filled 0, hoàn escrow, tx `0xe6ae24c5dad7f7f0e5b7fdf1860bb37dd9269c2453ef38bef7b2803673499180`
   - Receipt #62–#64 tính lại khớp 3/3 bằng công thức `keccak256(abi.encode(prevReceiptHash, id, agent, token, notional, refPrice, evidenceDigest, decision, reason, decidedAt))`; head = `lastReceiptHash()` = `0xcd7b39c5919430cc9f48dfbf3e4db0e25440b94d1504f943720538a533ea4113`.
+
+### Metadata YouTube (kênh Mạnh huy @Huymtc202)
+
+- **Title:** StockGate — Evidence-Gated Tokenized-Stock Trading for AI Agents | Base Stocks Maxxing Demo
+- **Description:**
+  Your AI agent can buy tokenized stocks on Base. Can it prove the trade was safe?
+
+  StockGate is a pre-trade verification gate for AI agents trading tokenized stocks. Every trade intent carries an evidence bundle built from live sources — the Coinbase Tokenized Stocks API and Chainlink NAV feeds on Base mainnet. The gate escrows USDC, checks evidence integrity, price sanity vs live NAV (2% cap), per-trade / per-symbol / rolling-24h caps and owner approval, then records ALLOW, REVIEW or BLOCK with a receipt-chained audit trail.
+
+  Live demo on Base Sepolia (testnet), 11/12/2026:
+  - Intent #62: clean $50 CRCLc buy → ALLOW — tx 0x711ecaed77533f52b6695506092e0f31393db0f5f11d2bb170e5d9ab32800586
+  - Intent #63: thin evidence → REVIEW, owner approves → ALLOW — tx 0x54a81281dada5415fcbe4bacbc2c5d0aee9752370972c97f2136c74095607d3f
+  - Intent #64: stale price evidence (8.9% deviation) → BLOCK, escrow refunded — tx 0xe6ae24c5dad7f7f0e5b7fdf1860bb37dd9269c2453ef38bef7b2803673499180
+
+  Dashboard (verify any decision yourself): https://bearbaba.github.io/base-stocks-maxxing/dashboard/?intent=64
+  Code: https://github.com/bearbaba/base-stocks-maxxing
+  Gate contract (Base Sepolia): https://sepolia.basescan.org/address/0xD982083ea3ae470DEF884f74DcccAFd48Be39497
+
+  Built for Base Stocks Maxxing, Agentic Stock Finance track. Testnet execution with live mainnet price data. StockGate is a verification layer, not a broker: no US-user trading, no promised returns. Tokenized stocks referenced are Coinbase-issued certificates; holding a token is not direct share ownership and carries no voting rights.
+
+  #Base #BuildOnBase #AIAgents #TokenizedStocks #Chainlink
+- **Tags:** Base, BuildOnBase, AI agents, tokenized stocks, Chainlink, StockGate, Stocks Maxxing
+- **Khai báo AI:** chọn "Yes, content is altered" / khai báo nội dung AI theo yêu cầu của YouTube (giọng đọc tổng hợp + hình dựng bằng chương trình; số liệu giao dịch là thật trên testnet).
+- **Thumbnail:** kênh chưa xác minh số điện thoại nên dùng khung tự động từ cảnh hook (chữ "Can it prove the trade was safe?" ở giây 5) theo chuẩn kênh.
 
 ## 2. Bài X nộp bài (đăng trên @bearbaba168, qua Chrome của Pham; kiểm tra đúng tài khoản trước khi đăng)
 

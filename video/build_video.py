@@ -175,7 +175,8 @@ def s_verify():
         d.rectangle([64, 255, 64 + im.width, 255 + im.height], outline=BORDER, width=2)
     card(d, 740, 255, 476, 300)
     yy = 281
-    yy = kv(d, 768, yy, "Intent #64 receipt", short(C[64]['receiptHash']), TEXT, ks=17, vs=16, mono=True)
+    d.text((768, yy), "Intent #64 receipt hash", font=font(F, 17), fill=MUTED); yy += 28
+    d.text((768, yy), short(C[64]['receiptHash']), font=font(FMB, 17), fill=TEXT); yy += 34
     d.text((768, yy), "Recomputed from stored fields:", font=font(F, 17), fill=MUTED); yy += 28
     d.text((768, yy), "MATCH ✓", font=font(FB, 24), fill=ALLOW); yy += 44
     d.text((768, yy), "Intents #62–#64 recompute: 3/3", font=font(F, 19), fill=TEXT); yy += 34
